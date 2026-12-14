@@ -27,7 +27,7 @@ jobs:
       - run: python3 -m unittest
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: elearnkit/parser-spec
+          repository: elearnkit/elearning-parser-spec
           ref: ${{ inputs.spec_ref || 'main' }}
           path: spec
           persist-credentials: false
@@ -41,13 +41,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: elearnkit/parser-spec
+          repository: elearnkit/elearning-parser-spec
           ref: ${{ needs.validate.outputs.spec }}
           path: spec
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: elearnkit/parser-java
+          repository: elearnkit/elearning-parser-java
           ref: main
           path: implementation
           persist-credentials: false
