@@ -33,8 +33,16 @@ jobs:
           persist-credentials: false
       - id: resolve
         run: echo "sha=$(git -C spec rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-  java:
-    name: Java
+  compare:
+    name: ${{ matrix.language }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: Java
+            slug: java
+          - language: TypeScript
+            slug: typescript
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -47,19 +55,29 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: elearnkit/elearning-parser-java
+          repository: elearnkit/elearning-parser-${{ matrix.slug }}
           ref: main
           path: implementation
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        if: matrix.slug == 'java'
         with:
           distribution: temurin
           java-version: '17'
-      - name: Test Java against the resolved specification
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: matrix.slug == 'typescript'
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install TypeScript dependencies
+        if: matrix.slug == 'typescript'
+        working-directory: implementation
+        run: npm ci
+      - name: Test against the resolved specification
         working-directory: implementation
         env:
-          PARSER_REPORT: ${{ runner.temp }}/java.json
-          PARSER_NAME: Java
+          PARSER_REPORT: ${{ runner.temp }}/${{ matrix.slug }}.json
+          PARSER_NAME: ${{ matrix.language }}
         run: |
           export PARSER_REVISION
           PARSER_REVISION=$(git rev-parse HEAD)
@@ -70,13 +88,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
-          name: result-java
-          path: ${{ runner.temp }}/java.json
+          name: result-${{ matrix.slug }}
+          path: ${{ runner.temp }}/${{ matrix.slug }}.json
           if-no-files-found: error
   matrix:
     name: Compatibility matrix
     if: ${{ !cancelled() && needs.validate.result == 'success' }}
-    needs: [validate, java]
+    needs: [validate, compare]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -90,5 +108,5 @@ jobs:
       - name: Summarize results
         env:
           SPEC: ${{ needs.validate.outputs.spec }}
-        run: python3 matrix.py "$SPEC" reports Java | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 matrix.py "$SPEC" reports Java TypeScript | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
