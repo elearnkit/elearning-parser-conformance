@@ -35,7 +35,7 @@ def render(spec, reports, expected):
         if not total or total - passed != len(report["failed"]):
             raise ValueError(f"Inconsistent failures for {name}")
         table.append([*row, f"**{passed}/{total}**"])
-    title = f"## [parser-spec {first['version']}](https://github.com/elearnkit/parser-spec/commit/{spec})"
+    title = f"## [elearning-parser-spec {first['version']}](https://github.com/elearnkit/elearning-parser-spec/commit/{spec})"
     return title + "\n\n" + "\n".join("| " + " | ".join(row) + " |" for row in table)
 
 
