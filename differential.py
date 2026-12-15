@@ -16,6 +16,18 @@ TEMPLATES = {
 }
 
 
+def repeated_scores(index):
+    # Exercise both orders of invalid values and last-value binding at each level.
+    first, last = [('0.1', 'bad'), ('bad', '0.2'), ('0.1', '0.2'), ('0.1', '')][index % 4]
+    separator = '</behavior><behavior>' if index % 8 >= 4 else ''
+    return (
+        '<lom><technical><ScormEnginePackageProperties><behavior>'
+        f'<thresholdScoreForCompletion>{first}</thresholdScoreForCompletion>{separator}'
+        f'<thresholdScoreForCompletion>{last}</thresholdScoreForCompletion>'
+        '</behavior></ScormEnginePackageProperties></technical></lom>'
+    )
+
+
 def generate(source, dest, seed, count):
     """Independent per-case seeds keep existing cases stable when count increases."""
     for template, title in TEMPLATES.items():
@@ -41,6 +53,8 @@ def generate(source, dest, seed, count):
                     for depth in range(index % 4):
                         items = f'<item identifier="group{depth}"><title>Group</title>{items}</item>'
                     data = data.replace(item, items).replace('start.html', f'{token}/launch.html')
+                    if template == 'scorm2004-linked-asset' and index < 8:
+                        data = data.replace('</metadata>', repeated_scores(index) + '</metadata>')
                     if index % 3 == 0:
                         (folder / 'xAPI.js').touch()
                 elif template.startswith('aicc'):
