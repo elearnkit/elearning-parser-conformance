@@ -23,7 +23,7 @@ class DashboardTest(unittest.TestCase):
             path = self.path / (report["implementation"] + ".json")
             path.write_text(json.dumps(report))
         return subprocess.run(
-            [sys.executable, "matrix.py", SHA, str(self.path), "Java", "Python", "TypeScript"],
+            [sys.executable, "matrix.py", SHA, str(self.path), "Java", "Python", "Rust", "TypeScript"],
             capture_output=True, text=True,
             env={**os.environ, "PARSER_SPEC": str(self.path), "GITHUB_OUTPUT": str(self.output), "GITHUB_RUN_ID": "1234"},
         )
@@ -33,8 +33,8 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(key, "snapshot")
         return json.loads(value)
 
-    def test_snapshot_matches_three_implementation_summary(self):
-        names = ["Java", "Python", "TypeScript"]
+    def test_snapshot_matches_four_implementation_summary(self):
+        names = ["Java", "Python", "Rust", "TypeScript"]
         reports = [sample(name) for name in reversed(names)]
         reports[0]["checks"]["AICC"]["debug"] = "private runner details"
         result = self.run_matrix(reports)
@@ -54,7 +54,7 @@ class DashboardTest(unittest.TestCase):
         python = sample("Python")
         python["checks"]["AICC"]["passed"] = 1
         python["failed"] = ["aicc-pair/zip"]
-        result = self.run_matrix([python, sample("Java"), sample("TypeScript")])
+        result = self.run_matrix([python, sample("Java"), sample("Rust"), sample("TypeScript")])
         self.assertEqual(result.returncode, 1)
         self.assertIn("**1/2**", result.stdout)
         self.assertEqual(self.snapshot()["results"][1]["checks"]["AICC"]["passed"], 1)
