@@ -26,25 +26,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-spec
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '0e0cd477b2e01ca34e77b194a4f61103ad82473b' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '04b464c19a7c4432f832303041380601a7b32c4c' }}
           path: spec
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-java
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '75e0d1fb97e7ebf00a9b749c4d746e35c6a42088' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '46b4e3e684f741f351c3ef61296b975ac6f096df' }}
           path: java
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-python
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '41b58f7667dfb406d9ad28639817e0c4b93b7814' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '3592c2ae43fdfdc9ee35e5deb06a85877390ec88' }}
           path: python
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-typescript
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'ba0ba06614076536e138f4f38f14bb0682166544' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '91ea7ca8b63918a91786a0197e82f38fbd591696' }}
           path: typescript
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6

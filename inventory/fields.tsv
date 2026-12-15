@@ -54,7 +54,7 @@ input.aicc.AssignableUnit	prerequisiteReferencedAuIds	aicc-additional-columns	ai
 input.aicc.AssignableUnit	prerequisitesMandatory	aicc-additional-columns	aicc-additional-columns	aicc-additional-columns	aicc-additional-columns	aicc-additional-columns
 input.aicc.AssignableUnit	prerequisitesMandatoryOverride	aicc-additional-columns	aicc-completion-policy	aicc-completion-policy	-	aicc-completion-policy
 input.aicc.AssignableUnit	timeLimitActionNormalized	aicc-additional-columns	aicc-additional-columns	aicc-additional-columns	-	aicc-additional-columns
-input.aicc.AssignableUnit	web_launch	aicc-additional-columns	aicc-additional-columns	aicc-launch-query	-	aicc-launch-query
+input.aicc.AssignableUnit	web_launch	aicc-additional-columns	aicc-additional-columns	aicc-launch-fragment	-	aicc-launch-fragment
 input.aicc.CourseStructure	additionalColumns	aicc-additional-columns	aicc-additional-columns	aicc-additional-columns	-	aicc-additional-columns
 input.aicc.CourseStructure	attributesRaw	aicc-additional-columns	aicc-completion-policy	aicc-completion-policy	-	aicc-completion-policy
 input.aicc.CourseStructure	block	aicc-additional-columns	aicc-additional-columns	aicc-additional-columns	-	aicc-additional-columns
@@ -203,7 +203,7 @@ input.lom.properties.BehaviorSpec	scoreOverridesStatus	scorm12-lom-properties	sc
 input.lom.properties.BehaviorSpec	scoreRollupMode	scorm12-lom-properties	scorm12-lom-properties	scorm12-lom-properties	-	scorm12-lom-properties
 input.lom.properties.BehaviorSpec	statusRollupMode	scorm12-lom-properties	scorm12-lom-properties	scorm12-lom-properties	-	scorm12-lom-properties
 input.lom.properties.BehaviorSpec	suspendDataMaxLength	scorm12-lom-properties	scorm12-lom-properties	scorm12-lom-properties	-	scorm12-lom-properties
-input.lom.properties.BehaviorSpec	thresholdScoreForCompletion	scorm12-lom-properties	scorm12-lom-properties	scorm12-lom-properties	-	scorm12-lom-properties
+input.lom.properties.BehaviorSpec	thresholdScoreForCompletion	scorm12-lom-properties	scorm12-lom-properties	scorm12-lom-properties	scorm2004-lom-score-tiny	scorm12-lom-properties
 input.lom.properties.BehaviorSpec	timeLimit	scorm12-lom-properties	scorm12-lom-properties	scorm12-lom-properties	-	scorm12-lom-properties
 input.lom.properties.BehaviorSpec	useQuickLookaheadSequencer	scorm12-lom-properties	scorm12-lom-properties	scorm12-lom-properties	-	scorm12-lom-properties
 input.lom.properties.BehaviorSpec	validateInteractionTypes	scorm12-lom-properties	scorm12-lom-properties	scorm12-lom-properties	-	scorm12-lom-properties
