@@ -1,0 +1,68 @@
+{
+  "version": "0.4.0-draft.1",
+  "specRevision": "977970b2eac8c4db1216a51f4c2532d5498d7da5",
+  "runUrl": "https://github.com/elearnkit/elearning-parser-conformance/actions/runs/49416471204",
+  "generatedAt": "2026-12-14T23:11:07Z",
+  "results": [
+    {
+      "implementation": "Java",
+      "revision": "7f25efed986a2647eb8682d8a599666bd532e651",
+      "checks": {
+        "SCORM 1.2": {
+          "passed": 84,
+          "total": 84
+        },
+        "SCORM 2004": {
+          "passed": 112,
+          "total": 112
+        },
+        "AICC": {
+          "passed": 36,
+          "total": 36
+        },
+        "cmi5": {
+          "passed": 32,
+          "total": 32
+        },
+        "Tin Can": {
+          "passed": 26,
+          "total": 26
+        },
+        "Detection": {
+          "passed": 4,
+          "total": 4
+        }
+      }
+    },
+    {
+      "implementation": "TypeScript",
+      "revision": "d60c277fd8a5d877b5b9beae0d252c2611a55391",
+      "checks": {
+        "SCORM 1.2": {
+          "passed": 84,
+          "total": 84
+        },
+        "SCORM 2004": {
+          "passed": 112,
+          "total": 112
+        },
+        "AICC": {
+          "passed": 36,
+          "total": 36
+        },
+        "cmi5": {
+          "passed": 32,
+          "total": 32
+        },
+        "Tin Can": {
+          "passed": 26,
+          "total": 26
+        },
+        "Detection": {
+          "passed": 4,
+          "total": 4
+        }
+      }
+    }
+  ]
+}
