@@ -43,6 +43,8 @@ jobs:
             slug: java
           - language: TypeScript
             slug: typescript
+          - language: Python
+            slug: python
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -95,6 +97,8 @@ jobs:
     name: Compatibility matrix
     if: ${{ !cancelled() && needs.validate.result == 'success' }}
     needs: [validate, compare]
+    outputs:
+      snapshot: ${{ steps.summary.outputs.snapshot }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -106,7 +110,42 @@ jobs:
           merge-multiple: true
           path: reports
       - name: Summarize results
+        id: summary
         env:
           SPEC: ${{ needs.validate.outputs.spec }}
-        run: python3 matrix.py "$SPEC" reports Java TypeScript | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 matrix.py "$SPEC" reports Java Python TypeScript | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+
+  dashboard:
+    name: Update public dashboard
+    needs: matrix
+    # A completed comparison with mismatches is useful. Missing reports produce no snapshot.
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'schedule' ||
+           (github.event_name == 'workflow_dispatch' && inputs.spec_ref == 'main')) &&
+          needs.matrix.outputs.snapshot != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: publish-parser-dashboard
+    steps:
+      - name: Update latest.json on the reports branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT: ${{ needs.matrix.outputs.snapshot }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/contents/latest.json"
+          current=$(gh api "$endpoint?ref=reports")
+          # The contents API wraps its Base64 field across multiple lines.
+          previous=$(jq -er '.content | gsub("\\s";"") | @base64d | fromjson |
+            .runUrl | split("/") | last | tonumber' <<< "$current")
+          if (( previous > GITHUB_RUN_ID )); then
+            echo "Keeping the more recent run $previous"
+            exit 0
+          fi
+          gh api --silent --method PUT "$endpoint" -f branch=reports \
+            -f sha="$(jq -r '.sha' <<< "$current")" \
+            -f message="Record compatibility run $GITHUB_RUN_ID" \
+            -f content="$(jq . <<< "$SNAPSHOT" | base64 -w0)"
