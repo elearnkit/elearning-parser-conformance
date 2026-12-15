@@ -47,7 +47,8 @@ class MatrixTest(unittest.TestCase):
             (root / "VERSION").write_text("0.5.0-draft.1")
             for directory in ("cases", "full"):
                 (root / directory).mkdir()
-                (root / directory / "aicc-pair.json").touch()
+            (root / "cases" / "aicc-pair.json").touch()
+            (root / "full" / "aicc.jsonl").write_text('["aicc-pair",{}]\n')
             labels = [f"aicc-pair/{kind}/v{p}" for kind in ("directory", "zip") for p in (3, 4)]
             report = sample("A") | dict(version="0.5.0-draft.1", coverage={"AICC": labels},
                                         checks={"AICC": {"passed": 4, "total": 4}})

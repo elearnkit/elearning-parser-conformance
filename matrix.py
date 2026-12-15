@@ -16,7 +16,13 @@ def verify_coverage(root, reports):
     if (int(major), int(minor)) < (0, 5):
         return  # Older drafts only reported aggregate counts.
     names = {path.stem for path in (root / "cases").glob("*.json")}
-    if not names or names != {path.stem for path in (root / "full").glob("*.json")}:
+    records = []
+    for path in (root / "full").glob("*.jsonl"):
+        with path.open("rb") as stream:
+            for line in stream:
+                name, _ = json.loads(line)
+                records.append(name)
+    if not names or sorted(names) != sorted(records):
         raise ValueError("Missing full responses")
     expected = sorted(f"{name}/{form}/v{protocol}" for name in names
                       for form in ("directory", "zip") for protocol in (3, 4))
