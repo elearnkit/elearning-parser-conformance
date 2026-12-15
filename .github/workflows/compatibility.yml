@@ -45,6 +45,7 @@ jobs:
             slug: typescript
           - language: Python
             slug: python
+            ref: 4513f2c39421001c85a83a4fed9232f8724b9013 # Python PR 1, pending first merge
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -58,7 +59,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-${{ matrix.slug }}
-          ref: main
+          ref: ${{ matrix.ref || 'main' }}
           path: implementation
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
