@@ -1,0 +1,78 @@
+name: Java parity
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '19 5 * * *'
+  workflow_dispatch:
+    inputs:
+      seed:
+        type: string
+        description: Seed to replay against current main branches
+        default: '42'
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SEED: ${{ inputs.seed || (github.event_name == 'schedule' && github.run_number) || '42' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: elearnkit/elearning-parser-spec
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'd986710f31adb811cba50cc4dbd5ad81e8c6c855' }}
+          path: spec
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: elearnkit/elearning-parser-java
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '83ca9c954ab684a984cc06fe8b150f34afe06994' }}
+          path: java
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: elearnkit/elearning-parser-python
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '15f893e57e26aa01a7ccfd21d1f88abbd5daaa1b' }}
+          path: python
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: elearnkit/elearning-parser-typescript
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'd62568b90e786619168548ed8237d9097603edb4' }}
+          path: typescript
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -r spec/requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          npm ci --prefix typescript
+      - name: Check every baseline against the same corpus and build adapters
+        run: |
+          for project in spec java python typescript; do
+            echo "$project $(git -C "$project" rev-parse HEAD)"
+          done
+          for project in java python typescript; do
+            "./$project/scripts/check-parser-spec.sh" spec
+          done
+      - name: Check metadata inventory
+        run: |
+          inventory/scan.sh java > "$RUNNER_TEMP/graph.json"
+          python3 inventory/fields.py "$RUNNER_TEMP/graph.json" spec > "$RUNNER_TEMP/fields.tsv"
+          diff -u inventory/fields.tsv "$RUNNER_TEMP/fields.tsv"
+      - name: Compare generated packages with Java
+        run: python3 differential.py spec java python typescript --seed "$SEED"

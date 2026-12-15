@@ -1,0 +1,13 @@
+name: Release verification
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    uses: ./.github/workflows/conformance.yml
+  ready:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Conformance passed for $GITHUB_SHA"
+      # Replace this step with the language's reviewed release process.
