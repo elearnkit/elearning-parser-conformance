@@ -46,7 +46,7 @@ tested revisions and does not certify a released package.
 | Library | Revision | Runtime | Adapter |
 | --- | --- | --- | --- |
 | [Java](https://github.com/elearnkit/elearning-parser-java) | main | Temurin 17 | `scripts/check-parser-spec.sh` |
-| [Python](https://github.com/elearnkit/elearning-parser-python) | [Initial implementation](https://github.com/elearnkit/elearning-parser-python/pull/1) | Python 3.11+ | `scripts/check-parser-spec.sh` |
+| [Python](https://github.com/elearnkit/elearning-parser-python) | main | Python 3.11+ | `scripts/check-parser-spec.sh` |
 | [TypeScript](https://github.com/elearnkit/elearning-parser-typescript) | main | Node.js 24 | `scripts/check-parser-spec.sh` |
 
 Each adapter runs in its own job, even if another adapter fails. The TypeScript
