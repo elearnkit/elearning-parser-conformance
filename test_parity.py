@@ -67,6 +67,14 @@ class InventoryTests(unittest.TestCase):
 
 
 class TemplateTests(unittest.TestCase):
+    def test_ci_baseline(self):
+        root = Path(__file__).parent
+        workflow = (root / '.github/workflows/differential.yml').read_text()
+        for project, sha in json.loads((root / 'baseline.json').read_text()).items():
+            checkout = workflow.split(f'repository: elearnkit/elearning-parser-{project}\n')[1]
+            self.assertRegex(sha, '^[a-f0-9]{40}$')
+            self.assertIn(sha, checkout.splitlines()[0])
+
     def test_create_and_run(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp) / 'parser'

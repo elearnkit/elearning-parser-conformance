@@ -80,7 +80,7 @@ snapshot. Failed comparisons remain visible and fail the workflow.
 [baseline revisions](baseline.json) on pull requests and main pushes.
 Scheduled runs use current main branches and the run number as a seed.
 Manual runs take a seed. The workflow records the actual revisions for replay.
-Update the baseline together when adopting a new specification.
+Update baseline.json and the matching workflow pins together when adopting a new specification.
 
 With the four checkouts named as below, install the spec requirements in a
 Python virtual environment and use JDK 17 and Node 24.
