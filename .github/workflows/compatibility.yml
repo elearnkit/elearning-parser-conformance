@@ -56,18 +56,9 @@ jobs:
           path: spec
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: github.event_name != 'pull_request' || matrix.slug != 'python'
         with:
           repository: elearnkit/elearning-parser-${{ matrix.slug }}
           ref: main
-          path: implementation
-          persist-credentials: false
-      # Only for pre-merge testing of the first Python implementation.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: github.event_name == 'pull_request' && matrix.slug == 'python'
-        with:
-          repository: elearnkit/elearning-parser-python
-          ref: 124c4ea55fa97f0852e4fda037866cf3856efa68
           path: implementation
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
