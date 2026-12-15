@@ -15,6 +15,7 @@ class DashboardTest(unittest.TestCase):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.path = Path(work.name)
+        (self.path / "VERSION").write_text("0.1.0")
         self.output = self.path / "output"
 
     def run_matrix(self, reports):
@@ -24,7 +25,7 @@ class DashboardTest(unittest.TestCase):
         return subprocess.run(
             [sys.executable, "matrix.py", SHA, str(self.path), "Java", "Python", "TypeScript"],
             capture_output=True, text=True,
-            env={**os.environ, "GITHUB_OUTPUT": str(self.output), "GITHUB_RUN_ID": "1234"},
+            env={**os.environ, "PARSER_SPEC": str(self.path), "GITHUB_OUTPUT": str(self.output), "GITHUB_RUN_ID": "1234"},
         )
 
     def snapshot(self):

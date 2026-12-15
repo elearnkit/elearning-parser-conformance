@@ -7,6 +7,44 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+def verify_coverage(root, reports):
+    """Reconcile each adapter's individual checks with the resolved corpus."""
+    version = (root / "VERSION").read_text("utf-8").strip()
+    if any(report["version"] != version for report in reports):
+        raise ValueError("Report does not match the resolved specification version")
+    major, minor, _ = version.split(".", 2)
+    if (int(major), int(minor)) < (0, 5):
+        return  # Older drafts only reported aggregate counts.
+    names = {path.stem for path in (root / "cases").glob("*.json")}
+    records = []
+    for path in (root / "full").glob("*.jsonl"):
+        with path.open("rb") as stream:
+            for line in stream:
+                name, _ = json.loads(line)
+                records.append(name)
+    if not names or sorted(names) != sorted(records):
+        raise ValueError("Missing full responses")
+    expected = sorted(f"{name}/{form}/v{protocol}" for name in names
+                      for form in ("directory", "zip") for protocol in (3, 4))
+    previous = None
+    for report in reports:
+        coverage = report.get("coverage", {})
+        failed = set(report["failed"])
+        if (coverage.keys() != report["checks"].keys()
+                or sorted(label for labels in coverage.values() for label in labels) != expected
+                or len(failed) != len(report["failed"]) or not failed.issubset(expected)):
+            raise ValueError("Incomplete or duplicate check inventory")
+        groups = {family: sorted(labels) for family, labels in coverage.items()}
+        if previous is not None and previous != groups:
+            raise ValueError("Reports disagree on case families")
+        previous = groups
+        for family, labels in groups.items():
+            counts = report["checks"][family]
+            if (counts["total"] != len(labels)
+                    or counts["passed"] != len(labels) - len(failed.intersection(labels))):
+                raise ValueError(f"Counts disagree with check inventory for {family}")
+
+
 def render(spec, reports, expected):
     if not re.fullmatch("[a-f0-9]{40}", spec):
         raise ValueError("Expected a full specification commit")
@@ -69,6 +107,7 @@ def dashboard(spec, reports, run_id):
 if __name__ == "__main__":
     commit, directory, *libraries = sys.argv[1:]
     data = [json.loads(p.read_text("utf-8")) for p in Path(directory).glob("*.json")]
+    verify_coverage(Path(os.environ.get("PARSER_SPEC", "spec")), data)
     print(render(commit, data, libraries))
     if output := os.environ.get("GITHUB_OUTPUT"):
         snapshot = dashboard(commit, data, os.environ["GITHUB_RUN_ID"])

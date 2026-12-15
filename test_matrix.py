@@ -36,3 +36,26 @@ class MatrixTest(unittest.TestCase):
                             dict(checks={"AICC": {"passed": True, "total": 2}})):
             with self.subTest(replacement=replacement), self.assertRaises(ValueError):
                 render(SHA, [sample("Java") | replacement], ["Java"])
+
+    def test_full_inventory_is_bound_to_the_resolved_cases(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from matrix import verify_coverage
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "VERSION").write_text("0.5.0-draft.1")
+            for directory in ("cases", "full"):
+                (root / directory).mkdir()
+            (root / "cases" / "aicc-pair.json").touch()
+            (root / "full" / "aicc.jsonl").write_text('["aicc-pair",{}]\n')
+            labels = [f"aicc-pair/{kind}/v{p}" for kind in ("directory", "zip") for p in (3, 4)]
+            report = sample("A") | dict(version="0.5.0-draft.1", coverage={"AICC": labels},
+                                        checks={"AICC": {"passed": 4, "total": 4}})
+            verify_coverage(root, [report])
+            for mutation in (dict(version="0.4.0"), dict(coverage={}),
+                             dict(coverage={"AICC": labels[:2] * 2}),
+                             dict(coverage={"AICC": labels[::2]}),
+                             dict(failed=[labels[0]]), dict(failed=["another/zip/v4"])):
+                with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                    verify_coverage(root, [report | mutation])

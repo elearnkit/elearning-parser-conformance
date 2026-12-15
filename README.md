@@ -62,8 +62,14 @@ commit in every job.
 ## Local checks
 
 Run `python3 -m unittest` with Python 3.11 or later. To rebuild a summary from
-downloaded JSON artifacts, place the files together in a directory and run
+downloaded JSON artifacts, check out the corresponding spec revision under
+`spec/` or set `PARSER_SPEC` to that checkout. Place the files together in a directory and run
 `python3 matrix.py SPEC_COMMIT reports Java Python TypeScript`, replacing SPEC_COMMIT with the
 40-character spec commit from the run. Supply the expected implementation names in any order.
 
 Licensed under [Apache 2.0](LICENSE).
+
+Starting with draft 0.5 the matrix verifies the exact check inventory against
+the resolved spec. Each fixture requires both summary and complete JSON for a
+directory and ZIP. Missing, duplicate or miscounted checks prevent a dashboard
+snapshot. Failed comparisons remain visible and fail the workflow.
