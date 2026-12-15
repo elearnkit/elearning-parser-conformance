@@ -1,12 +1,12 @@
 {
   "version": "0.5.0-draft.1",
   "specRevision": "7ddb4fb8eab52445d2de7acf3bec778c1bba3068",
-  "runUrl": "https://github.com/elearnkit/elearning-parser-conformance/actions/runs/49497378426",
-  "generatedAt": "2026-12-15T08:27:22Z",
+  "runUrl": "https://github.com/elearnkit/elearning-parser-conformance/actions/runs/49506777770",
+  "generatedAt": "2026-12-15T09:22:30Z",
   "results": [
     {
       "implementation": "Java",
-      "revision": "3f722181f160f86fc6d64b1f208ca2230d929086",
+      "revision": "c1e52ae7c206115443a3c0001788148f239d6261",
       "checks": {
         "SCORM 1.2": {
           "passed": 188,
@@ -36,7 +36,7 @@
     },
     {
       "implementation": "Python",
-      "revision": "80eddd1829ed4447e5316f870d899c83f39294d9",
+      "revision": "745217287819a7d92809f2c1914986865ccea590",
       "checks": {
         "SCORM 1.2": {
           "passed": 188,
@@ -66,7 +66,7 @@
     },
     {
       "implementation": "TypeScript",
-      "revision": "f8e3b9d9db32adea8a8813e33bb3589a67ebeb2e",
+      "revision": "b4290637d740653de0e50ce52de8a773009ebd12",
       "checks": {
         "SCORM 1.2": {
           "passed": 188,
