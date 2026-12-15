@@ -138,7 +138,9 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-    concurrency: publish-parser-dashboard
+    concurrency:
+      group: publish-parser-dashboard
+      queue: max
     steps:
       - name: Update latest.json on the reports branch
         env:
