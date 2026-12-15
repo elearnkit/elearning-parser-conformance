@@ -55,6 +55,21 @@ def generate(source, dest, seed, count):
                     data = data.replace(item, items).replace('start.html', f'{token}/launch.html')
                     if template == 'scorm2004-linked-asset' and index < 8:
                         data = data.replace('</metadata>', repeated_scores(index) + '</metadata>')
+                    if template == 'scorm2004-linked-asset' and 10 <= index < 16:
+                        score = 'NaN' if index % 2 == 0 else '0.31'
+                        behavior = (
+                            f'<behavior thresholdScoreForCompletion="{score}"/>' if index >= 14
+                            else f'<BEHAVIOR><thresholdscoreforcompletion>{score}'
+                                 '</thresholdscoreforcompletion></BEHAVIOR>'
+                        )
+                        lom = ('<lom><technical><scormenginepackageproperties>' + behavior +
+                               '</scormenginepackageproperties></technical></lom>')
+                        if index < 12:
+                            data = data.replace('</metadata>', lom + '</metadata>')
+                        else:
+                            (folder / 'unit.xml').write_text(lom, encoding='utf-8')
+                            data = data.replace('<dependency', '<metadata><adlcp:location>unit.xml'
+                                                '</adlcp:location></metadata><dependency')
                     if index % 3 == 0:
                         (folder / 'xAPI.js').touch()
                 elif template.startswith('aicc'):
