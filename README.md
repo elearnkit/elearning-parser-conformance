@@ -73,3 +73,62 @@ Starting with draft 0.5 the matrix verifies the exact check inventory against
 the resolved spec. Each fixture requires both summary and complete JSON for a
 directory and ZIP. Missing, duplicate or miscounted checks prevent a dashboard
 snapshot. Failed comparisons remain visible and fail the workflow.
+
+## Compare directly with Java
+
+[Java parity](.github/workflows/differential.yml) tests the four immutable
+[baseline revisions](baseline.json) on pull requests and main pushes.
+Scheduled runs use current main branches and the run number as a seed.
+Manual runs take a seed. The workflow records the actual revisions for replay.
+Update the baseline together when adopting a new specification.
+
+With the four checkouts named as below, install the spec requirements in a
+Python virtual environment and use JDK 17 and Node 24.
+
+```sh
+npm ci --prefix typescript
+for project in java python typescript; do
+  "./$project/scripts/check-parser-spec.sh" spec
+done
+inventory/scan.sh java > graph.json
+python3 inventory/fields.py graph.json spec > fields.tsv
+diff -u inventory/fields.tsv fields.tsv
+python3 differential.py spec java python typescript --seed 42 --count 20
+```
+
+The generator varies synthetic inputs from five families including nested
+items, broken references, Unicode, launch parameters, mastery scores, extension
+values and truncated files. Each port receives the same directory and ZIP paths
+as Java. The spec runner checks protocol 3 structurally and protocol 4 byte for
+byte. The default adds 400 comparisons per port. Keep the seed and revisions
+when reporting a failure and reduce confirmed differences to shared fixtures.
+
+## Field inventory
+
+[The inventory](inventory/fields.tsv) records the first case witnessing each
+Jackson property on the concrete metadata types, nested objects, parse result
+and validation. Collections and map values are traversed. Custom scalar
+serializers count at the containing property. Failure envelopes are checked
+by the spec. An unknown property or a field without a populated example fails
+CI. Review changes to the generated TSV alongside the spec and Java changes.
+
+The baseline covers 627 properties on 126 types. For the 114 types with a
+public no-argument constructor, the scanner compares against a serialized
+empty instance. For the other types, and properties omitted by default, the
+non-default column requires a nonempty, nonzero value. The single constant
+exception is AICC sizeOnDisk, which the standard parser leaves at -1.
+The scanner asserts that sentinel. These checks cover observed values and
+cannot prove equivalence on every possible package.
+
+## Start another implementation
+
+```sh
+python3 new_language.py Go ../elearning-parser-go
+```
+
+The [starter](language-template/README.md) includes a pinned spec workflow,
+a release verification job, a native CLI bridge and a build hook. The generated
+repository fails verification until a parser exists. Follow its README, then
+register the library in the compatibility matrix above. Add a baseline revision,
+checkout, runtime setup, build and candidate argument to the Java parity
+workflow. Require the conformance job before enabling publication.
