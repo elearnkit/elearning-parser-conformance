@@ -30,3 +30,9 @@ class MatrixTest(unittest.TestCase):
                        dict(checks={"AICC": {"passed": 1, "total": 1}})]:
             with self.assertRaises(ValueError):
                 render(SHA, [sample("A"), sample("B") | change], ["A", "B"])
+
+    def test_rejects_malformed_public_data(self):
+        for replacement in (dict(version="main"), dict(failed=""),
+                            dict(checks={"AICC": {"passed": True, "total": 2}})):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                render(SHA, [sample("Java") | replacement], ["Java"])
