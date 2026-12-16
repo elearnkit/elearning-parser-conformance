@@ -166,3 +166,33 @@ Main runs compare warm ZIP medians to the previous successful main artifact
 only when host, runtime, workload and rounds match. A dash means no comparable
 baseline. Timings are advisory because hosted machines vary. Repeat on an idle
 machine before investigating a change. Keep Java JMH for isolated parser profiling.
+
+## Run a private ZIP collection locally
+
+Use Linux with GNU time at `/usr/bin/time`, Python 3.11+ and the same built
+adapters as the Java parity job. Build the Rust CLI in release mode.
+Choose a new output directory outside the corpus, repositories and synced
+folders. The script reads archives in place and skips symlinks. It sends
+absolute paths to local parsers. It does not upload courses or reports.
+
+```sh
+python3 private_corpus.py "$HOME/courses" "$HOME/private-run-1" java typescript python rust
+```
+
+The inventory keeps one copy per SHA-256 digest. Each parser runs in a
+fresh process per archive for the full protocol 4 comparison and peak RSS.
+Matching errors count as exact responses. A missing Java result is reported
+separately. Nonzero exit status indicates a mismatch or an incomplete run.
+
+The timing pass uses the intersection of successful, byte-identical responses
+with metadata. Each runtime warms up once across that set, then measures three
+shuffled passes by default. The per-archive median includes reading the ZIP,
+parsing, serialization and local process communication. The report groups
+these medians by compressed archive size in MiB, with lower bounds inclusive.
+Peak RSS includes the runtime. It comes from the fresh-process run.
+Change `--rounds` or the per-request `--timeout` in seconds as needed.
+
+Treat the entire output directory as private. The inventory, per-input results,
+logs and field differences may contain proprietary data. Inspect aggregate
+counts in `summary.json` locally. Use only independently authored synthetic
+reproductions in shared fixtures.
