@@ -47,6 +47,7 @@ tested revisions and does not certify a released package.
 | --- | --- | --- | --- |
 | [Java](https://github.com/elearnkit/elearning-parser-java) | main | Temurin 17 | `scripts/check-parser-spec.sh` |
 | [Python](https://github.com/elearnkit/elearning-parser-python) | main | Python 3.11+ | `scripts/check-parser-spec.sh` |
+| [Rust](https://github.com/elearnkit/elearning-parser-rust) | main | Rust stable | `scripts/check-parser-spec.sh` |
 | [TypeScript](https://github.com/elearnkit/elearning-parser-typescript) | main | Node.js 24 | `scripts/check-parser-spec.sh` |
 
 Each adapter runs in its own job, even if another adapter fails. The TypeScript
@@ -64,7 +65,7 @@ commit in every job.
 Run `python3 -m unittest` with Python 3.11 or later. To rebuild a summary from
 downloaded JSON artifacts, check out the corresponding spec revision under
 `spec/` or set `PARSER_SPEC` to that checkout. Place the files together in a directory and run
-`python3 matrix.py SPEC_COMMIT reports Java Python TypeScript`, replacing SPEC_COMMIT with the
+`python3 matrix.py SPEC_COMMIT reports Java Python Rust TypeScript`, replacing SPEC_COMMIT with the
 40-character spec commit from the run. Supply the expected implementation names in any order.
 
 Licensed under [Apache 2.0](LICENSE).
@@ -76,31 +77,37 @@ snapshot. Failed comparisons remain visible and fail the workflow.
 
 ## Compare directly with Java
 
-[Java parity](.github/workflows/differential.yml) tests the four immutable
+[Java parity](.github/workflows/differential.yml) tests the five immutable
 [baseline revisions](baseline.json) on pull requests and main pushes.
 Scheduled runs use current main branches and the run number as a seed.
 Manual runs take a seed. The workflow records the actual revisions for replay.
 Update baseline.json and the matching workflow pins together when adopting a new specification.
 
-With the four checkouts named as below, install the spec requirements in a
-Python virtual environment and use JDK 17 and Node 24.
+With the five checkouts named as below, install the spec requirements in a
+Python virtual environment and use JDK 17, Rust stable and Node 24.
 
 ```sh
 npm ci --prefix typescript
-for project in java python typescript; do
+for project in java python typescript rust; do
   "./$project/scripts/check-parser-spec.sh" spec
 done
 inventory/scan.sh java > graph.json
 python3 inventory/fields.py graph.json spec > fields.tsv
 diff -u inventory/fields.tsv fields.tsv
-python3 differential.py spec java python typescript --seed 42 --count 20
+python3 differential.py spec java python typescript rust --seed 42 --count 20
 ```
 
 The generator varies synthetic inputs from five families including nested
 items, broken references, Unicode, launch parameters, mastery scores, extension
 values and truncated files. Each port receives the same directory and ZIP paths
 as Java. The spec runner checks protocol 3 structurally and protocol 4 byte for
-byte. The default adds 400 comparisons per port. Keep the seed and revisions
+byte. Alongside the 100 default generated packages, the runner changes the
+initial letter of each distinct XML element name in one successful fixture
+per family. It preserves prefixes, attributes, text and other files. The
+378-package corpus supplies 398 such variants. Four more examples cover
+SCORM detection, identifier whitespace, external LOM paths and negative
+durations. This gives 2,008 comparisons per port
+across both protocols and input forms. Keep the seed and revisions
 when reporting a failure and reduce confirmed differences to shared fixtures.
 
 ## Field inventory
@@ -132,3 +139,30 @@ repository fails verification until a parser exists. Follow its README, then
 register the library in the compatibility matrix above. Add a baseline revision,
 checkout, runtime setup, build and candidate argument to the Java parity
 workflow. Require the conformance job before enabling publication.
+## Compare runtime performance
+
+[Java parity](.github/workflows/differential.yml) publishes a summary and a
+`parser-performance` JSON artifact with the revisions, host CPU, runtime versions,
+workload hash, counts, median and nearest-rank p95. Use the preceding build steps,
+install Bun and Deno, then run
+
+```sh
+cargo build --locked --release --manifest-path rust/Cargo.toml
+python3 benchmark.py spec java python typescript rust --output initial.json
+python3 benchmark.py spec java python typescript rust --baseline initial.json
+```
+
+Five fresh processes each read one SCORM 1.2 ZIP. First-response timing includes
+process startup but does not clear the OS file cache. The last process warms up
+with the full corpus once, then runs five identically seeded passes over all
+directories and ZIPs, including invalid packages. The harness times one JSONL
+request at a time through the full response, including IPC, filesystem access,
+parsing and serialization. It compares each response with Java's expected bytes
+outside the timed interval. TypeScript runs the same adapter on Node, Deno and Bun.
+Rust uses a release build. These small synthetic inputs do not measure large
+course throughput, browser performance or peak memory.
+
+Main runs compare warm ZIP medians to the previous successful main artifact
+only when host, runtime, workload and rounds match. A dash means no comparable
+baseline. Timings are advisory because hosted machines vary. Repeat on an idle
+machine before investigating a change. Keep Java JMH for isolated parser profiling.

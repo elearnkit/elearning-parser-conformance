@@ -1,6 +1,7 @@
 {
-  "spec": "d986710f31adb811cba50cc4dbd5ad81e8c6c855",
-  "java": "83ca9c954ab684a984cc06fe8b150f34afe06994",
-  "python": "15f893e57e26aa01a7ccfd21d1f88abbd5daaa1b",
-  "typescript": "d62568b90e786619168548ed8237d9097603edb4"
+  "spec": "8101f55eb5c6dc0d0ee1fdb1d5ebaaeef9a49f0a",
+  "java": "aa51b7ec1cdced4d3ba70cac547f8f4cd37e7c0e",
+  "python": "bc1f44d41de86b18125198c6e661dd65a52db1de",
+  "typescript": "ecfdec2dea85fe684c1e37cccfa38343cdb9d799",
+  "rust": "04950d8e426140dcefbd3031bb69589dcca417db"
 }

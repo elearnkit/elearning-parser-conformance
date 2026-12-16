@@ -13,10 +13,11 @@ on:
         default: '42'
 permissions:
   contents: read
+  actions: read
 jobs:
   parity:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       SEED: ${{ inputs.seed || (github.event_name == 'schedule' && github.run_number) || '42' }}
     steps:
@@ -26,26 +27,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-spec
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'd986710f31adb811cba50cc4dbd5ad81e8c6c855' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '8101f55eb5c6dc0d0ee1fdb1d5ebaaeef9a49f0a' }}
           path: spec
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-java
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '83ca9c954ab684a984cc06fe8b150f34afe06994' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'aa51b7ec1cdced4d3ba70cac547f8f4cd37e7c0e' }}
           path: java
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-python
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '15f893e57e26aa01a7ccfd21d1f88abbd5daaa1b' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'bc1f44d41de86b18125198c6e661dd65a52db1de' }}
           path: python
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-typescript
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'd62568b90e786619168548ed8237d9097603edb4' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'ecfdec2dea85fe684c1e37cccfa38343cdb9d799' }}
           path: typescript
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: elearnkit/elearning-parser-rust
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '04950d8e426140dcefbd3031bb69589dcca417db' }}
+          path: rust
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -63,10 +70,10 @@ jobs:
           npm ci --prefix typescript
       - name: Check every baseline against the same corpus and build adapters
         run: |
-          for project in spec java python typescript; do
+          for project in spec java python typescript rust; do
             echo "$project $(git -C "$project" rev-parse HEAD)"
           done
-          for project in java python typescript; do
+          for project in java python typescript rust; do
             "./$project/scripts/check-parser-spec.sh" spec
           done
       - name: Check metadata inventory
@@ -75,4 +82,33 @@ jobs:
           python3 inventory/fields.py "$RUNNER_TEMP/graph.json" spec > "$RUNNER_TEMP/fields.tsv"
           diff -u inventory/fields.tsv "$RUNNER_TEMP/fields.tsv"
       - name: Compare generated packages with Java
-        run: python3 differential.py spec java python typescript --seed "$SEED"
+        run: python3 differential.py spec java python typescript rust --seed "$SEED"
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.8
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.5'
+      - run: cargo build --locked --release --manifest-path rust/Cargo.toml
+      - name: Retrieve the previous successful main benchmark
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prior=$(gh run list --workflow differential.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$prior" ]]; then
+            gh run download "$prior" -n parser-performance -D previous || echo "::notice::No prior benchmark available"
+          fi
+      - name: Time verified protocol 4 responses
+        run: |
+          args=()
+          if [[ -f previous/performance.json ]]; then
+            args+=(--baseline previous/performance.json)
+          fi
+          python3 benchmark.py spec java python typescript rust "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: parser-performance
+          path: performance.json
+          if-no-files-found: error

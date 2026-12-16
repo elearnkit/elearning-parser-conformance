@@ -45,6 +45,8 @@ jobs:
             slug: typescript
           - language: Python
             slug: python
+          - language: Rust
+            slug: rust
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -119,7 +121,7 @@ jobs:
         id: summary
         env:
           SPEC: ${{ needs.validate.outputs.spec }}
-        run: python3 matrix.py "$SPEC" reports Java Python TypeScript | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 matrix.py "$SPEC" reports Java Python Rust TypeScript | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
 
   dashboard:
