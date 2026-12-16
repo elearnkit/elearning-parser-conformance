@@ -101,7 +101,13 @@ The generator varies synthetic inputs from five families including nested
 items, broken references, Unicode, launch parameters, mastery scores, extension
 values and truncated files. Each port receives the same directory and ZIP paths
 as Java. The spec runner checks protocol 3 structurally and protocol 4 byte for
-byte. The default adds 400 comparisons per port. Keep the seed and revisions
+byte. Alongside the 100 default generated packages, the runner changes the
+initial letter of each distinct XML element name in one successful fixture
+per family. It preserves prefixes, attributes, text and other files. The
+378-package corpus supplies 398 such variants. Four more examples cover
+SCORM detection, identifier whitespace, external LOM paths and negative
+durations. This gives 2,008 comparisons per port
+across both protocols and input forms. Keep the seed and revisions
 when reporting a failure and reduce confirmed differences to shared fixtures.
 
 ## Field inventory

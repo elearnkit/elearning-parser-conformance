@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from xml_variants import scorm_variants, variants
+
 TEMPLATES = {
     'scorm12-linked-asset': 'Reading maps',
     'scorm2004-linked-asset': 'Reading maps',
@@ -132,6 +134,10 @@ def main():
     with TemporaryDirectory() as temp:
         root = Path(temp)
         names = list(generate(args.spec / 'fixtures', root / 'fixtures', args.seed, args.count))
+        original = len(names)
+        names.extend(variants(args.spec, root / 'fixtures'))
+        names.extend(scorm_variants(args.spec / "fixtures", root / "fixtures"))
+        print(f'{original} seeded packages and {len(names) - original} XML variations', flush=True)
         # Use the spec runner for archive construction, request order and comparisons.
         requests = list(run.packages(root, dict.fromkeys(names), root, dict.fromkeys(names, b'')))
         payload = ''.join(json.dumps(req) + '\n' for _, req, _ in requests).encode()
