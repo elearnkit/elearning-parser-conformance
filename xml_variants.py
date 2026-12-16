@@ -28,7 +28,9 @@ def offsets(data):
     # Only include real closing tags. Identical adjacent names share one offset.
     def close(name):
         index = parser.CurrentByteIndex
-        if data.startswith(b'</' + name.encode(), index):
+        closing = b'</' + name.encode()
+        end = index + len(closing)
+        if data.startswith(closing, index) and data[end:end + 1] in (b'>', b' ', b'\t', b'\r', b'\n'):
             tag(name)
 
     parser.EndElementHandler = close
@@ -58,6 +60,7 @@ def variants(spec, dest):
                 changed = bytearray(data)
                 for index in indices:
                     changed[index] ^= 32
+                expat.ParserCreate().Parse(changed, True)
                 (copied / filename).write_bytes(changed)
                 yield name
 

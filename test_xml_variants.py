@@ -14,6 +14,10 @@ class XmlVariantTests(unittest.TestCase):
         self.assertEqual(len(positions['root']), 2)
         self.assertEqual({data[i:i + 4] for i in positions['root']}, {b'root'})
 
+    def test_empty_child_does_not_claim_parent_closing_tag(self):
+        data = b'<ab><a/></ab >'
+        self.assertEqual(offsets(data), {'a': {5}, 'ab': {1, 10}})
+
     def test_preserves_other_files_and_skips_already_mutated_cases(self):
         with TemporaryDirectory() as tmp:
             spec = Path(tmp) / 'spec'
