@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-java
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'ee4db6ee7858454aa5bce31de04dd3aaee9217e2' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'ae3ad8996e7e4b3425d7b85ecd3710e509ea72c0' }}
           path: java
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-typescript
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '607ff055b994fe7429270fe4da4676982a8a5728' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '2f64d133b7cdbb6f0c6e1000c34bb61601400e72' }}
           path: typescript
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -90,21 +90,27 @@ jobs:
         with:
           bun-version: '1.4.5'
       - run: cargo build --locked --release --manifest-path rust/Cargo.toml
-      - name: Retrieve the previous successful main benchmark
-        if: github.ref == 'refs/heads/main'
+      - name: Retrieve recent successful main benchmarks
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          prior=$(gh run list --workflow differential.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [[ -n "$prior" ]]; then
-            gh run download "$prior" -n parser-performance -D previous || echo "::notice::No prior benchmark available"
-          fi
+          runs=$(gh run list --workflow differential.yml --branch main --status success --limit 8 --json databaseId --jq '.[].databaseId') || {
+            echo "::notice::No benchmark history available"
+            exit 0
+          }
+          echo "$runs" > "$RUNNER_TEMP/benchmark-runs"
+          for id in $runs; do
+            gh run download "$id" -n parser-performance -D "$RUNNER_TEMP/prior/$id" || echo "::notice::No benchmark for $id"
+          done
       - name: Time verified protocol 4 responses
         run: |
           args=()
-          if [[ -f previous/performance.json ]]; then
-            args+=(--baseline previous/performance.json)
-          fi
+          for id in $(cat "$RUNNER_TEMP/benchmark-runs" 2>/dev/null || true); do
+            file="$RUNNER_TEMP/prior/$id/performance.json"
+            if [[ -f "$file" ]]; then
+              args+=(--baseline "$file")
+            fi
+          done
           python3 benchmark.py spec java python typescript rust "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

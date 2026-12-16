@@ -70,3 +70,33 @@ for i, line in enumerate(sys.stdin):
         with self.assertRaisesRegex(ValueError, 'protocol 4'):
             measure('.', [sys.executable, '-c', script],
                     [('scorm12-linked-asset/zip/v4', b'1\n', b'ok')], 1, 1, 1)
+
+    def test_newest_matching_baseline_per_runtime_and_warning_thresholds(self):
+        from benchmark import regressions
+
+        def report(ms, cpu='a'):
+            row = {'runtime': '17', 'first': metric([ms]), 'zip': metric([ms]),
+                   'directory': metric([0.03]), '100MiB': metric([ms])}
+            return dict(host=[cpu], rounds=5, forks=3, warmups=15, workload='a', results={'Java': row})
+
+        current = report(1.2)
+        current['results']['Java']['directory'] = metric([0.05])
+        history = [report(0.4, 'b'), report(1), report(3)]
+        warnings = list(regressions(current, history))
+        self.assertEqual(len(warnings), 3)
+        self.assertIn('100MiB', warnings[-1])
+        self.assertEqual(list(regressions(report(1.19), history)), [])
+        self.assertEqual(list(regressions(report(2, 'c'), history)), [])
+        self.assertEqual(list(regressions(current, [])), [])
+
+    def test_size_samples_verify_bytes_and_exclude_first_pass(self):
+        script = 'import sys; sys.stdin.read()'
+        batch = [('scorm12-linked-asset/zip/v4', b'1\n', b'ok')]
+        sizes = [('asset/1MiB/v4', b'2\n', b'ok')]
+        with patch('benchmark.request', side_effect=[11, 8, 3, 2, 90, 4, 6]):
+            result = measure('.', [sys.executable, '-c', script], batch, 2, 1, 1, sizes)
+        self.assertEqual(result['1MiB'], metric([4, 6]))
+        self.assertEqual(result['zip'], metric([3, 2]))
+        script = "import sys;\nfor line in sys.stdin: print('ok' if line.strip() == '1' else 'wrong', flush=True)"
+        with self.assertRaisesRegex(ValueError, 'asset/1MiB'):
+            measure('.', [sys.executable, '-c', script], batch, 2, 1, 1, sizes)
