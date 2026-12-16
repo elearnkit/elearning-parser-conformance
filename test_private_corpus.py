@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from private_corpus import bucket, differences, inventory, report, summarize
+from private_corpus import bucket, differences, inventory, report, summarize, warm
 
 
 class PrivateCorpusTests(unittest.TestCase):
@@ -50,3 +50,50 @@ class PrivateCorpusTests(unittest.TestCase):
 
     def test_size_edges(self):
         self.assertEqual([bucket(mib * 2**20) for mib in [0, 1, 10, 100]], [0, 1, 2, 3])
+
+    def test_unreadable_directory_does_not_skip_later_archives(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with ZipFile(root / 'ok.zip', 'w') as z:
+                z.writestr('cmi5.xml', 'course')
+            raw = (root / 'ok.zip').read_bytes()
+            central = raw.index(b'PK\x01\x02')
+            for name, offset, replacement in [
+                ('encoding', 8, b'\x00\x08'), ('version', 6, b'\xff')
+            ]:
+                changed = bytearray(raw)
+                start = central + offset
+                changed[start:start+len(replacement)] = replacement
+                if name == 'encoding':
+                    changed[central + 46] = 255
+                (root / (name + '.zip')).write_bytes(changed)
+            rows = inventory(root)
+            self.assertEqual(len(rows), 3)
+            self.assertEqual(sum(row.get('invalid', False) for row in rows), 2)
+            self.assertEqual(next(r for r in rows if r['path'].endswith('ok.zip'))['depth'], 0)
+
+    def test_non_boolean_valid_is_a_serializable_mismatch(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / '0'
+            folder.mkdir()
+            (folder / 'stats.json').write_text(json.dumps({k: {'status': 0} for k in ('java','rust')}))
+            (folder / 'java.out').write_bytes(b'{"metadata":{},"valid":false}\n')
+            (folder / 'rust.out').write_bytes(b'{"metadata":{},"valid":0}\n')
+            result = next(report([{'size': 10}], root))
+            json.dumps(result)
+            self.assertEqual(result['results']['rust']['changes'], [(('valid',), 'type')])
+
+    def test_last_warm_output_and_exit_status(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / '0').mkdir()
+            (root / '0/java.out').write_bytes(b'{}\n')
+            (root / 'scripts').mkdir()
+            adapter = root / 'scripts/parser-adapter.sh'
+            details = [{'index': 0, 'results': {'java': {'match':'exact','outcome':'AICC'}}}]
+            for end in ['echo "{}"', 'exit 1']:
+                adapter.write_text('#!/bin/sh\nwhile read -r row; do echo "{}"; done\n' + end + '\n')
+                adapter.chmod(0o700)
+                with self.assertRaises(RuntimeError):
+                    warm([{'path': 'sample'}], details, root, {'java': root}, rounds=1)

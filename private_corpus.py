@@ -37,7 +37,7 @@ def inventory(root):
                            ('imsmanifest.xml', 'cmi5.xml', 'tincan.xml') or n.endswith('.crs')]
                 row['depth'] = min((n.count('/') for n in markers), default=None)
                 row['entries'] = len(names)
-        except BadZipFile:
+        except (BadZipFile, UnicodeDecodeError, NotImplementedError):
             row['invalid'] = True
     return list(seen.values())
 
@@ -134,7 +134,8 @@ def report(rows, work):
             if kind not in ('CMI5', 'AICC', 'SCORM_12', 'SCORM_2004', 'XAPI',
                             'DETECTION', 'PARSE', 'NO_RESPONSE'):
                 kind = 'OTHER'
-            item = dict(**stats[runtime], outcome=kind, valid=(val or {}).get('valid'))
+            valid = (val or {}).get('valid')
+            item = dict(**stats[runtime], outcome=kind, valid=valid if isinstance(valid, bool) else None)
             if val is None:
                 item['match'] = 'no response'
             elif gold is None:
@@ -181,6 +182,10 @@ def warm(rows, details, work, repos, rounds=3, timeout=90):
                             raise ValueError(f'{runtime} changed output on input {i} in pass {n}')
                         if n:
                             by_id[i]['results'][runtime].setdefault('warmMs', []).append(elapsed)
+                signal.alarm(timeout)
+                proc.stdin.close()
+                if proc.stdout.read(1) or proc.wait(timeout=timeout):
+                    raise RuntimeError(f'{runtime} failed or emitted extra responses')
             finally:
                 signal.alarm(0)
                 if proc.poll() is None:
