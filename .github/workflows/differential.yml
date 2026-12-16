@@ -27,31 +27,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-spec
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '8101f55eb5c6dc0d0ee1fdb1d5ebaaeef9a49f0a' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'aa2e8474a955216b39f850b7551de6689d603372' }}
           path: spec
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-java
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'aa51b7ec1cdced4d3ba70cac547f8f4cd37e7c0e' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'ee4db6ee7858454aa5bce31de04dd3aaee9217e2' }}
           path: java
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-python
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'bc1f44d41de86b18125198c6e661dd65a52db1de' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'ec30e8c7c293d75854ea79e13602fa03ea83bdcc' }}
           path: python
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-typescript
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'ecfdec2dea85fe684c1e37cccfa38343cdb9d799' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '607ff055b994fe7429270fe4da4676982a8a5728' }}
           path: typescript
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: elearnkit/elearning-parser-rust
-          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || '04950d8e426140dcefbd3031bb69589dcca417db' }}
+          ref: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'main' || 'eba92eb2d5148a8841d3f24bcdd96f95d5bdbf96' }}
           path: rust
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6

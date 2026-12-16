@@ -41,47 +41,72 @@ def timed_out(signum, frame):
     raise TimeoutError('Benchmark adapter failed to finish within two minutes')
 
 
-def measure(repo, command, batch, rounds):
+def peak_rss(pid):
+    """Linux process high-water mark through the last response, in KiB."""
+    try:
+        for line in Path(f'/proc/{pid}/status').read_text().splitlines():
+            if line.startswith('VmHWM:'):
+                return int(line.split()[1])
+    except OSError:
+        pass
+    return None
+
+
+def measure(repo, command, batch, rounds, forks, warmups):
     samples = defaultdict(list)
     first = next(row for row in batch if row[0] == 'scorm12-linked-asset/zip/v4')
-    for index in range(rounds):
+    processes = []
+    for index in range(forks):
+        passes = []
         signal.alarm(120)
-        start = perf_counter_ns()
-        with subprocess.Popen(command, cwd=repo, stdin=subprocess.PIPE,
-                              stdout=subprocess.PIPE) as proc:
-            try:
-                samples['first'].append(request(proc, first, start))
-                # Only the last process stays alive for the steady-state workload.
-                if index == rounds - 1:
-                    for item in batch:
-                        request(proc, item)
-                    for i in range(rounds):
-                        for item in random.Random(i).sample(batch, len(batch)):
+        try:
+            start = perf_counter_ns()
+            with subprocess.Popen(command, cwd=repo, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE) as proc:
+                try:
+                    samples['first'].append(request(proc, first, start))
+                    for i in range(warmups + rounds):
+                        current = defaultdict(list)
+                        seed = index * (warmups + rounds) + i
+                        for item in random.Random(seed).sample(batch, len(batch)):
                             kind = item[0].split('/')[1]
-                            samples[kind].append(request(proc, item))
-                proc.stdin.close()
-                if proc.stdout.read() or proc.wait(timeout=10):
-                    raise RuntimeError(f'{command[0]} failed or emitted extra responses')
-            finally:
-                signal.alarm(0)
-                if proc.poll() is None:
-                    proc.kill()
-    return {key: metric(values) for key, values in samples.items()}
+                            current[kind].append(request(proc, item))
+                        passes.append({k: metric(v) for k, v in current.items()})
+                        if i >= warmups:
+                            for k, v in current.items():
+                                samples[k].extend(v)
+                    processes.append(dict(firstMs=samples['first'][-1], peakRssKiB=peak_rss(proc.pid),
+                                          warmup=passes[:warmups], measured=passes[warmups:]))
+                    proc.stdin.close()
+                    if proc.stdout.read() or proc.wait(timeout=10):
+                        raise RuntimeError(f'{command[0]} failed or emitted extra responses')
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+        finally:
+            signal.alarm(0)
+    return dict(processes=processes, **{k: metric(v) for k, v in samples.items()})
 
 
 def comparison(data, previous):
-    rows = ['| Runtime | First ZIP ms | Directory median / p95 ms | ZIP median / p95 ms | ZIP median change |',
-            '|---|---:|---:|---:|---:|']
+    rows = [f"{data['forks']} fresh processes per runtime, each with {data['warmups']} warm-up "
+            f"and {data['rounds']} measured passes. Times in milliseconds per package.", '',
+            '| Runtime | First ZIP | Directory median / p95 | ZIP median / p95 | ZIP median change | Peak RSS (MiB) |',
+            '|---|---:|---:|---:|---:|---:|']
     for name, result in data['results'].items():
         def show(kind):
             r = result[kind]
             return f"{r['medianMs']:.3f} / {r['p95Ms']:.3f}"
         delta = '—'
-        if previous and all(previous.get(k) == data[k] for k in ('workload', 'host', 'rounds')):
+        if previous and all(previous.get(k) == data[k] for k in
+                            ('workload', 'host', 'rounds', 'forks', 'warmups')):
             old = previous['results'].get(name)
             if old and old['runtime'] == result['runtime'] and old['zip']['medianMs']:
                 delta = f"{100 * (result['zip']['medianMs'] / old['zip']['medianMs'] - 1):+.1f}%"
-        rows.append(f"| {name} | {result['first']['medianMs']:.2f} | {show('directory')} | {show('zip')} | {delta} |")
+        peaks = [p['peakRssKiB'] for p in result['processes'] if p['peakRssKiB'] is not None]
+        peak = f'{max(peaks) / 1024:.1f}' if peaks else '—'
+        rows.append(f"| {name} | {result['first']['medianMs']:.2f} | {show('directory')} | "
+                    f"{show('zip')} | {delta} | {peak} |")
     return '\n'.join(rows)
 
 
@@ -91,11 +116,13 @@ def main():
     for name in ('spec', 'java', 'python', 'typescript', 'rust'):
         parser.add_argument(name, type=Path)
     parser.add_argument('--rounds', type=int, default=5)
+    parser.add_argument('--forks', type=int, default=3)
+    parser.add_argument('--warmups', type=int, default=15)
     parser.add_argument('--baseline', type=Path)
     parser.add_argument('--output', type=Path, default=Path('performance.json'))
     args = parser.parse_args()
-    if args.rounds < 1:
-        parser.error('rounds must be positive')
+    if min(args.rounds, args.forks, args.warmups) < 1:
+        parser.error('rounds, forks and warmups must be positive')
     sys.path.insert(0, str(args.spec.resolve() / 'runner'))
     import run
     cases = run.corpus(args.spec, run.validator('response'))
@@ -104,6 +131,7 @@ def main():
     model = next((line.split(':', 1)[1].strip() for line in cpu.read_text().splitlines()
                   if line.startswith('model name')), '') if cpu.exists() else platform.processor()
     data = dict(host=[platform.system(), platform.machine(), model], rounds=args.rounds,
+                forks=args.forks, warmups=args.warmups,
                 spec=revision(args.spec), packages=len(cases), results={})
     adapter = ['./scripts/parser-adapter.sh']
     targets = [
@@ -130,7 +158,7 @@ def main():
             version = subprocess.check_output([tool, '--version'], text=True).splitlines()[0]
             print(f'Measuring {name} {version}', file=sys.stderr, flush=True)
             data['results'][name] = dict(runtime=version, revision=revision(repo),
-                                         **measure(repo, cmd, batch, args.rounds))
+                                         **measure(repo, cmd, batch, args.rounds, args.forks, args.warmups))
     prior = json.loads(args.baseline.read_text()) if args.baseline else None
     args.output.write_text(json.dumps(data, indent=2) + '\n')
     print(comparison(data, prior))
