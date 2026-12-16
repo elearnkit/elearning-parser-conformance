@@ -152,20 +152,27 @@ python3 benchmark.py spec java python typescript rust --output initial.json
 python3 benchmark.py spec java python typescript rust --baseline initial.json
 ```
 
-Five fresh processes each read one SCORM 1.2 ZIP. First-response timing includes
-process startup but does not clear the OS file cache. The last process warms up
-with the full corpus once, then runs five identically seeded passes over all
-directories and ZIPs, including invalid packages. The harness times one JSONL
-request at a time through the full response, including IPC, filesystem access,
-parsing and serialization. It compares each response with Java's expected bytes
-outside the timed interval. TypeScript runs the same adapter on Node, Deno and Bun.
-Rust uses a release build. These small synthetic inputs do not measure large
-course throughput, browser performance or peak memory.
+Each runtime starts three independent processes in sequence. Each process
+reads one SCORM 1.2 ZIP including startup, warms up for 15 full passes, then
+runs five measured passes. Use `--forks`, `--warmups` and `--rounds` to change
+these counts. The OS file cache is shared. All runtimes see the same seeded
+order for each pass, including invalid packages. TypeScript uses the same
+adapter on Node, Deno and Bun. Rust uses a release build.
 
-Main runs compare warm ZIP medians to the previous successful main artifact
-only when host, runtime, workload and rounds match. A dash means no comparable
-baseline. Timings are advisory because hosted machines vary. Repeat on an idle
-machine before investigating a change. Keep Java JMH for isolated parser profiling.
+Each request includes IPC, file access, parsing, validation and serialization.
+All responses, including startup and warm-up, must match the protocol 4 bytes
+outside the timed interval. The summary pools individual measured times by
+input form. Inspect `processes[].warmup` and `processes[].measured` for drift
+before assuming steady state. Linux `peakRssKiB` is the process high-water
+mark through its last request, including startup. It is null when unavailable.
+The table shows the largest observed peak per runtime. RSS includes runtime
+memory and differs from bytes allocated per operation.
+
+Main runs compare warm ZIP medians only for matching host, runtime, workload
+and measurement settings. A dash means no comparable baseline. Timings are
+advisory because hosted machines vary. Repeat on an idle machine before
+investigating a change. These small packages do not predict browser or large
+course performance. Use JMH to isolate individual Java parser stages.
 
 ## Run a private ZIP collection locally
 
