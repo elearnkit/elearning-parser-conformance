@@ -211,3 +211,12 @@ Treat the entire output directory as private. The inventory, per-input results,
 logs and field differences may contain proprietary data. Inspect aggregate
 counts in `summary.json` locally. Use only independently authored synthetic
 reproductions in shared fixtures.
+
+### Public performance feed
+
+After parity passes, scheduled runs (05:19 UTC) and manual runs on main
+publish [performance.json](https://raw.githubusercontent.com/elearnkit/elearning-parser-conformance/reports/performance.json).
+Push and PR runs use pinned revisions and never update the feed. The publication
+job writes the latest measurements, CI warnings and up to 90 warm ZIP summaries
+in one commit to the reports branch. Older snapshots remain in Git history.
+A late completion or retry cannot replace a newer report or duplicate a run.
