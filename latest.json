@@ -1,8 +1,8 @@
 {
   "version": "0.6.0-draft.7",
   "specRevision": "145598a621b1f3fcc4ccf386b421fc02fe7ec97f",
-  "runUrl": "https://github.com/elearnkit/elearning-parser-conformance/actions/runs/49898825572",
-  "generatedAt": "2026-12-16T20:37:09Z",
+  "runUrl": "https://github.com/elearnkit/elearning-parser-conformance/actions/runs/49903666590",
+  "generatedAt": "2026-12-16T21:01:31Z",
   "results": [
     {
       "implementation": "Java",
