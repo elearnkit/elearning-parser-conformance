@@ -192,6 +192,8 @@ def main():
     cpu = Path('/proc/cpuinfo')
     model = next((line.split(':', 1)[1].strip() for line in cpu.read_text().splitlines()
                   if line.startswith('model name')), '') if cpu.exists() else platform.processor()
+    if platform.system() == 'Darwin':
+        model = subprocess.check_output(['sysctl', '-n', 'machdep.cpu.brand_string'], text=True).strip()
     data = dict(host=[platform.system(), platform.machine(), model], rounds=args.rounds,
                 forks=args.forks, warmups=args.warmups,
                 spec=revision(args.spec), packages=len(cases), results={})

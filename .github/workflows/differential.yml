@@ -16,8 +16,14 @@ permissions:
   actions: read
 jobs:
   parity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, artifact: parser-performance }
+          - { os: macos-15, artifact: parser-performance-apple }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
     env:
       SEED: ${{ inputs.seed || (github.event_name == 'schedule' && github.run_number) || '42' }}
     steps:
@@ -62,6 +68,10 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: runner.os == 'macOS'
+        with:
+          python-version: '3.14'
       - name: Install test dependencies
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
@@ -93,6 +103,7 @@ jobs:
       - name: Retrieve recent successful main benchmarks
         env:
           GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ matrix.artifact }}
         run: |
           runs=$(gh run list --workflow differential.yml --branch main --status success --limit 8 --json databaseId --jq '.[].databaseId') || {
             echo "::notice::No benchmark history available"
@@ -100,7 +111,7 @@ jobs:
           }
           echo "$runs" > "$RUNNER_TEMP/benchmark-runs"
           for id in $runs; do
-            gh run download "$id" -n parser-performance -D "$RUNNER_TEMP/prior/$id" || echo "::notice::No benchmark for $id"
+            gh run download "$id" -n "$ARTIFACT" -D "$RUNNER_TEMP/prior/$id" || echo "::notice::No benchmark for $id"
           done
       - name: Time verified protocol 4 responses
         run: |
@@ -115,7 +126,7 @@ jobs:
         shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: parser-performance
+          name: ${{ matrix.artifact }}
           path: performance.json
           if-no-files-found: error
 
@@ -139,7 +150,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: parser-performance
+          pattern: parser-performance*
           path: measurements
       - name: Update performance.json on the reports branch
         env:
