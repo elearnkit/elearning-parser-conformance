@@ -164,15 +164,23 @@ All responses, including startup and warm-up, must match the protocol 4 bytes
 outside the timed interval. The summary pools individual measured times by
 input form. Inspect `processes[].warmup` and `processes[].measured` for drift
 before assuming steady state. Linux `peakRssKiB` is the process high-water
-mark through its last request, including startup. It is null when unavailable.
+mark through the last small-package request, including startup. It is null when unavailable.
 The table shows the largest observed peak per runtime. RSS includes runtime
 memory and differs from bytes allocated per operation.
 
-Main runs compare warm ZIP medians only for matching host, runtime, workload
-and measurement settings. A dash means no comparable baseline. Timings are
-advisory because hosted machines vary. Repeat on an idle machine before
-investigating a change. These small packages do not predict browser or large
-course performance. Use JMH to isolate individual Java parser stages.
+After sampling RSS each process also checks the same SCORM 1.2 ZIP with a
+1, 10 or 100 MiB uncompressed binary asset. The manifest stays identical.
+One extra warm-up per size precedes the measured passes. This isolates
+asset size from metadata complexity. It does not measure browser performance.
+
+CI searches the last eight successful main runs, newest first, for each
+runtime. The host CPU, OS, architecture, runtime version, workload hash and
+measurement settings must match. Repeat `--baseline` newest first to reproduce
+the selection locally. A dash indicates no comparable baseline. The artifact
+records matched revisions, baseline medians and warnings. A median rising
+at least 20% and at least 0.05 ms triggers an advisory GitHub warning for
+startup, directory, ZIP or any asset size. Timing warnings never fail CI.
+Recheck on an idle machine before investigating a change. Use JMH to isolate individual Java parser stages.
 
 ## Run a private ZIP collection locally
 
