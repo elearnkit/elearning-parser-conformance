@@ -1,6 +1,6 @@
 import unittest
 
-from publish_performance import update
+from publish_performance import update, validate_host
 
 
 class PublicationTests(unittest.TestCase):
@@ -14,6 +14,12 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(first['history'][0]['results']['Java']['ms'], 1.5)
         for run in ('9', '10'):
             self.assertIsNone(update(first, self.data, run, '2026-12-16T00:00:01Z'))
+
+    def test_platform_isolation(self):
+        apple = dict(host=['Darwin', 'arm64', 'Apple M2'])
+        validate_host(apple, ('Darwin', 'arm64'))
+        with self.assertRaises(ValueError):
+            validate_host(apple, ('Linux', 'x86_64'))
 
     def test_retention(self):
         report = None

@@ -220,3 +220,8 @@ Push and PR runs use pinned revisions and never update the feed. The publication
 job writes the latest measurements, CI warnings and up to 90 warm ZIP summaries
 in one commit to the reports branch. Older snapshots remain in Git history.
 A late completion or retry cannot replace a newer report or duplicate a run.
+
+Linux x86_64 and [Apple Silicon](https://raw.githubusercontent.com/elearnkit/elearning-parser-conformance/reports/performance-apple.json)
+run the same six runtimes on native hosts. Each platform has its own artifact,
+feed and regression history. Both jobs must pass before publication. macOS
+reports the chip model via sysctl. Peak RSS is unavailable on macOS.
