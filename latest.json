@@ -1,20 +1,20 @@
 {
-  "version": "0.6.0-draft.8",
-  "specRevision": "89dd7561b5d35dfb190e346fad4a697b78ae8445",
-  "runUrl": "https://github.com/elearnkit/elearning-parser-conformance/actions/runs/53157013670",
-  "generatedAt": "2027-01-01T15:14:10Z",
+  "version": "0.6.0-draft.11",
+  "specRevision": "ae75010a365763229aa5057aa0e670d1ee75cb2a",
+  "runUrl": "https://github.com/elearnkit/elearning-parser-conformance/actions/runs/53307028000",
+  "generatedAt": "2027-01-02T13:57:59Z",
   "results": [
     {
       "implementation": "Java",
-      "revision": "7f0483e5086f10899357737f57b7bb4aa5fd2408",
+      "revision": "e5e5502cfa9806afd74674691e27f18cc023e9f0",
       "checks": {
         "SCORM 1.2": {
           "passed": 440,
           "total": 440
         },
         "SCORM 2004": {
-          "passed": 644,
-          "total": 644
+          "passed": 1028,
+          "total": 1028
         },
         "AICC": {
           "passed": 144,
@@ -36,15 +36,15 @@
     },
     {
       "implementation": "Python",
-      "revision": "4cb7adae30c552f6c5ec3cdcd81ae3d497f2241a",
+      "revision": "205f5baf9c2a76842a51ded43b233671e4b94bca",
       "checks": {
         "SCORM 1.2": {
           "passed": 440,
           "total": 440
         },
         "SCORM 2004": {
-          "passed": 644,
-          "total": 644
+          "passed": 1028,
+          "total": 1028
         },
         "AICC": {
           "passed": 144,
@@ -66,15 +66,15 @@
     },
     {
       "implementation": "Rust",
-      "revision": "0d22fd3df72750878082bcde4a0c5e491168203a",
+      "revision": "0e6f7777e41ae2c778f69d26b3a27ffcfba8a4e2",
       "checks": {
         "SCORM 1.2": {
           "passed": 440,
           "total": 440
         },
         "SCORM 2004": {
-          "passed": 644,
-          "total": 644
+          "passed": 1028,
+          "total": 1028
         },
         "AICC": {
           "passed": 144,
@@ -96,15 +96,15 @@
     },
     {
       "implementation": "TypeScript",
-      "revision": "e5cdb4c1e3608d5b0d7411c47b4ca53510b3abcb",
+      "revision": "6473345528cafcf676231e8504e3774a7af60d28",
       "checks": {
         "SCORM 1.2": {
           "passed": 440,
           "total": 440
         },
         "SCORM 2004": {
-          "passed": 644,
-          "total": 644
+          "passed": 1028,
+          "total": 1028
         },
         "AICC": {
           "passed": 144,
